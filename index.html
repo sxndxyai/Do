@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS · GOLD Signal Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#04030A;--surface:#080612;--panel:#0D0A1A;
+  --border:rgba(255,179,0,0.10);--border2:rgba(255,179,0,0.22);
+  --gold:#FFB300;--gold-dim:rgba(255,179,0,0.12);
+  --green:#00E676;--red:#FF1744;--muted:#3D3050;--text:#D4C5F0;
+  --glow:0 0 24px rgba(255,179,0,0.28);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,179,0,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,179,0,.025) 1px,transparent 1px);
+  background-size:40px 40px}
+.scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px)}
+
+header{position:relative;z-index:10;flex-shrink:0;height:58px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;
+  background:rgba(4,3,10,0.96);border-bottom:1px solid var(--border2);backdrop-filter:blur(20px)}
+header::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:glide 5s ease-in-out infinite}
+@keyframes glide{0%,100%{opacity:0;transform:scaleX(.05)}40%,60%{opacity:1;transform:scaleX(1)}}
+
+.logo{display:flex;align-items:center;gap:14px}
+.logo-mark{width:38px;height:38px;border:1.5px solid rgba(255,179,0,.4);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:15px;font-weight:900;
+  color:var(--gold);text-shadow:var(--glow);transform:rotate(45deg);
+  animation:markPulse 4s ease-in-out infinite}
+.logo-mark span{transform:rotate(-45deg);display:block}
+@keyframes markPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,179,0,0)}50%{box-shadow:0 0 16px 4px rgba(255,179,0,.18)}}
+.logo-text{display:flex;flex-direction:column;line-height:1}
+.logo-title{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:5px;color:var(--gold);text-shadow:0 0 24px rgba(255,179,0,.5)}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:3px;color:var(--muted);margin-top:3px}
+
+.price-block{display:flex;flex-direction:column;align-items:center;gap:2px}
+.price-label{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:3px;color:var(--muted)}
+.price-val{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:2px;text-shadow:var(--glow);transition:color .2s}
+.price-val.up{color:var(--green)}.price-val.dn{color:var(--red)}
+.price-chg{font-family:'Share Tech Mono',monospace;font-size:10px;text-align:center}
+
+.hright{display:flex;align-items:center;gap:14px}
+.live-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;
+  border:1px solid rgba(0,230,118,.2);border-radius:3px;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1.5px;color:var(--green);background:rgba(0,230,118,.04)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.clock{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--gold);letter-spacing:2px}
+
+.main{position:relative;z-index:5;flex:1;display:grid;grid-template-columns:1fr 400px;overflow:hidden}
+
+.chart-side{display:flex;flex-direction:column;border-right:1px solid var(--border)}
+.chart-topbar{flex-shrink:0;height:44px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;background:rgba(8,6,18,.97);border-bottom:1px solid var(--border)}
+.chart-sym{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:1px}
+.chart-meta{display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted)}
+.chart-meta span{padding:2px 8px;border:1px solid var(--border);border-radius:3px}
+.chart-wrap{flex:1;position:relative;overflow:hidden}
+.chart-wrap::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;border:1px solid var(--border)}
+.corner{position:absolute;width:16px;height:16px;z-index:6;pointer-events:none}
+.ctlx{top:0;left:0;border-top:2px solid var(--gold);border-left:2px solid var(--gold)}
+.ctrx{top:0;right:0;border-top:2px solid var(--gold);border-right:2px solid var(--gold)}
+.cblx{bottom:0;left:0;border-bottom:2px solid var(--gold);border-left:2px solid var(--gold)}
+.cbrx{bottom:0;right:0;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold)}
+#tv-container{width:100%;height:100%}
+
+.sig-panel{display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+
+.stats-row{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+.stat-cell{padding:10px 12px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.stat-cell:last-child{border-right:none}
+.stat-label{font-family:'Share Tech Mono',monospace;font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.stat-val{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--gold);transition:all .3s}
+.stat-val.green{color:var(--green)}.stat-val.red{color:var(--red)}
+.stat-sub{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted)}
+
+.active-banner{flex-shrink:0;padding:10px 14px;border-bottom:1px solid var(--border);background:rgba(255,179,0,.03)}
+.ab-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ab-label{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--muted)}
+.ab-count{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--gold);padding:2px 8px;border:1px solid var(--border2);border-radius:2px}
+.active-cards{display:flex;flex-direction:column;gap:6px}
+.active-empty{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);text-align:center;padding:8px}
+
+.acard{border-radius:5px;overflow:hidden;border:1px solid var(--border2);background:var(--panel);animation:cardIn .3s ease}
+@keyframes cardIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.acard.buy-card{border-color:rgba(0,230,118,.3)}.acard.sell-card{border-color:rgba(255,23,68,.3)}
+.acard-head{padding:6px 10px;display:flex;align-items:center;justify-content:space-between}
+.acard.buy-card .acard-head{background:rgba(0,230,118,.06)}.acard.sell-card .acard-head{background:rgba(255,23,68,.06)}
+.dir-badge{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;display:flex;align-items:center;gap:5px}
+.dir-badge.buy{color:var(--green)}.dir-badge.sell{color:var(--red)}
+.acard-meta{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted)}
+.acard-body{padding:8px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.price-item{display:flex;flex-direction:column;gap:2px}
+.pi-label{font-family:'Share Tech Mono',monospace;font-size:7px;letter-spacing:1.5px;color:var(--muted)}
+.pi-val{font-family:'Share Tech Mono',monospace;font-size:12px;font-weight:700}
+.pi-val.entry{color:var(--gold)}.pi-val.tp{color:var(--green)}.pi-val.sl{color:var(--red)}
+.progress-wrap{padding:0 10px 8px}
+.progress-track{height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--green));transition:width .5s ease}
+.ind-row{padding:0 10px 8px;display:flex;gap:5px;flex-wrap:wrap}
+.ichip{padding:2px 7px;border-radius:2px;font-family:'Share Tech Mono',monospace;font-size:8px;border:1px solid var(--border);color:var(--muted)}
+.ichip.gold{border-color:rgba(255,179,0,.3);color:var(--gold)}
+
+.hist-head{flex-shrink:0;padding:8px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.hist-label{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--muted)}
+.hist-filter{display:flex;gap:4px}
+.hf{padding:2px 8px;border:1px solid var(--border);border-radius:2px;font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);cursor:pointer;background:transparent;transition:all .15s}
+.hf.on.all{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.hf.on.tp{border-color:rgba(0,230,118,.4);color:var(--green);background:rgba(0,230,118,.06)}
+.hf.on.sl{border-color:rgba(255,23,68,.4);color:var(--red);background:rgba(255,23,68,.06)}
+.hf.on.act{border-color:rgba(255,179,0,.4);color:var(--gold)}
+
+.hist-list{flex:1;overflow-y:auto;padding:6px 10px;display:flex;flex-direction:column;gap:5px}
+.hist-list::-webkit-scrollbar{width:2px}
+.hist-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:1px}
+.hist-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.he-icon{width:50px;height:50px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:20px;animation:orbPulse 3s ease-in-out infinite}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,179,0,0);border-color:var(--border2)}50%{box-shadow:0 0 16px 4px rgba(255,179,0,.14);border-color:var(--gold)}}
+.he-text{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);line-height:1.7}
+
+.hrow{padding:7px 10px;border-radius:4px;border:1px solid var(--border);background:var(--panel);
+  display:grid;grid-template-columns:52px 1fr 1fr 1fr 60px;align-items:center;gap:6px;transition:border-color .15s;animation:rowIn .25s ease}
+@keyframes rowIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
+.hrow:hover{border-color:var(--border2)}
+.hrow.tp-row{border-left:2px solid rgba(0,230,118,.5)}
+.hrow.sl-row{border-left:2px solid rgba(255,23,68,.5)}
+.hrow.active-row{border-left:2px solid rgba(255,179,0,.5)}
+.hdir{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;letter-spacing:1px;display:flex;flex-direction:column;gap:2px}
+.hdir.buy{color:var(--green)}.hdir.sell{color:var(--red)}
+.hdir-ts{font-size:6px;font-family:'Share Tech Mono',monospace;color:var(--muted);font-weight:400}
+.hcell{display:flex;flex-direction:column;gap:1px}
+.hc-label{font-family:'Share Tech Mono',monospace;font-size:7px;color:var(--muted);letter-spacing:1px}
+.hc-val{font-family:'Share Tech Mono',monospace;font-size:10px}
+.hc-val.gold{color:var(--gold)}.hc-val.green{color:var(--green)}.hc-val.red{color:var(--red)}
+.hstatus{text-align:right;font-family:'Share Tech Mono',monospace;font-size:8px;font-weight:700}
+.hstatus.tp{color:var(--green)}.hstatus.sl{color:var(--red)}
+.hstatus.act{color:var(--gold);animation:actPulse 2s ease-in-out infinite}
+@keyframes actPulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+#logToggle{position:fixed;bottom:16px;right:16px;z-index:999;width:34px;height:34px;border-radius:50%;background:rgba(4,3,10,.92);border:1px solid var(--border2);color:var(--gold);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+#logToggle:hover{border-color:var(--gold);box-shadow:var(--glow)}
+.log-badge{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;border-radius:8px;padding:0 3px;background:var(--red);color:#fff;font-family:'Share Tech Mono',monospace;font-size:7px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.log-badge.show{opacity:1}
+#logPanel{position:fixed;bottom:60px;right:16px;z-index:998;width:440px;max-height:300px;background:rgba(4,3,10,.97);border:1px solid var(--border2);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;transform:translateY(8px) scale(.97);opacity:0;pointer-events:none;transition:all .2s ease}
+#logPanel.open{transform:none;opacity:1;pointer-events:all}
+.lp-head{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--border);background:rgba(255,179,0,.03)}
+.lp-title{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;letter-spacing:2px;color:var(--gold)}
+.lp-cnt{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted)}
+.lp-btn{padding:2px 7px;border:1px solid var(--border);border-radius:2px;font-family:'Share Tech Mono',monospace;font-size:7px;color:var(--muted);cursor:pointer;background:transparent}
+.lp-btn:hover{border-color:var(--gold);color:var(--gold)}
+.lp-body{flex:1;overflow-y:auto;padding:4px 0;font-family:'Share Tech Mono',monospace;font-size:9px;line-height:1.6}
+.lp-body::-webkit-scrollbar{width:2px}
+.lp-row{display:flex;gap:7px;padding:2px 10px;border-bottom:1px solid rgba(255,179,0,.03)}
+.lp-ts{color:var(--muted);font-size:8px;flex-shrink:0}
+.lp-lv{flex-shrink:0;width:34px;font-size:7px;font-weight:700;text-align:center}
+.lp-lv.I{color:#7BB8F0}.lp-lv.W{color:#E8C84B}.lp-lv.E{color:var(--red)}.lp-lv.S{color:var(--green)}
+.lp-msg{color:var(--text);flex:1;word-break:break-all}
+.lp-msg .hi{color:var(--gold)}.lp-msg .err{color:var(--red)}
+.lp-empty{padding:16px;text-align:center;color:var(--muted);font-size:8px}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"><span>N</span></div>
+    <div class="logo-text">
+      <span class="logo-title">NEXUS</span>
+      <span class="logo-sub">GOLD · OANDA:XAUUSD · SIGNAL TRACKER</span>
+    </div>
+  </div>
+  <div class="price-block">
+    <div class="price-label">GOLD / USD · OANDA</div>
+    <div class="price-val" id="priceVal">— — —</div>
+    <div class="price-chg" id="priceChg"></div>
+  </div>
+  <div class="hright">
+    <div class="live-pill"><div class="dot"></div><span id="connLabel">CONNECTING</span></div>
+    <div class="clock" id="clk">00:00:00</div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="chart-side">
+    <div class="chart-topbar">
+      <div class="chart-sym">XAU / USD · OANDA</div>
+      <div class="chart-meta">
+        <span>EMA 9/21</span><span>RSI 14</span><span>ATR 14</span><span>1M</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="corner ctlx"></div><div class="corner ctrx"></div>
+      <div class="corner cblx"></div><div class="corner cbrx"></div>
+      <div id="tv-container">
+        <div class="tradingview-widget-container" style="height:100%;width:100%">
+          <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+          {
+            "allow_symbol_change": false,
+            "interval": "1",
+            "locale": "th_TH",
+            "save_image": false,
+            "style": "1",
+            "symbol": "OANDA:XAUUSD",
+            "theme": "dark",
+            "timezone": "Asia/Bangkok",
+            "backgroundColor": "#04030A",
+            "gridColor": "rgba(255,179,0,0.03)",
+            "withdateranges": true,
+            "autosize": true,
+            "hide_side_toolbar": false,
+            "studies": ["MAExp@tv-basicstudies","RSI@tv-basicstudies"]
+          }
+          </script>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sig-panel">
+    <div class="stats-row">
+      <div class="stat-cell">
+        <div class="stat-label">WIN RATE</div>
+        <div class="stat-val" id="st-wr">—</div>
+        <div class="stat-sub" id="st-wrsub">— / —</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">TOTAL PNL</div>
+        <div class="stat-val" id="st-pnl">—</div>
+        <div class="stat-sub" id="st-pnlsub">pip</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">SIGNALS</div>
+        <div class="stat-val" id="st-tot">0</div>
+        <div class="stat-sub" id="st-totsub">0 active</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">LAST</div>
+        <div class="stat-val" id="st-last" style="font-size:11px">—</div>
+        <div class="stat-sub" id="st-lastsub">—</div>
+      </div>
+    </div>
+
+    <div class="active-banner">
+      <div class="ab-head">
+        <span class="ab-label">◈ ACTIVE SIGNALS</span>
+        <span class="ab-count" id="activeCount">0 ACTIVE</span>
+      </div>
+      <div class="active-cards" id="activeCards">
+        <div class="active-empty">ยังไม่มี signal ที่ active</div>
+      </div>
+    </div>
+
+    <div class="hist-head">
+      <span class="hist-label">◈ SIGNAL HISTORY</span>
+      <div class="hist-filter">
+        <div class="hf on all" data-f="ALL" onclick="setFilter('ALL')">ALL</div>
+        <div class="hf tp"     data-f="TP"  onclick="setFilter('TP')">TP HIT</div>
+        <div class="hf sl"     data-f="SL"  onclick="setFilter('SL')">SL HIT</div>
+        <div class="hf act"    data-f="ACT" onclick="setFilter('ACT')">ACTIVE</div>
+      </div>
+    </div>
+
+    <div class="hist-list" id="histList">
+      <div class="hist-empty">
+        <div class="he-icon">◈</div>
+        <div class="he-text">กำลังโหลดข้อมูล...<br>รอ EMA 9/21 Cross สัญญาณแรก</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="logToggle" onclick="toggleLog()">◈<span class="log-badge" id="logBadge">0</span></button>
+<div id="logPanel">
+  <div class="lp-head">
+    <span class="lp-title">SYS LOG</span>
+    <span class="lp-cnt" id="lpCnt">0</span>
+    <button class="lp-btn" onclick="clearLog()">CLEAR</button>
+  </div>
+  <div class="lp-body" id="lpBody"><div class="lp-empty">ยังไม่มี log</div></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   NEXUS GOLD — Single File
+   ราคา + Candles : Binance XAUUSDT (ฟรี)
+   Chart          : OANDA:XAUUSD (TradingView)
+   Indicators     : EMA 9/21 + RSI 14 + ATR 14
+   Storage        : localStorage
+═══════════════════════════════════════════ */
+const BINANCE   = 'https://api.binance.com';
+const SYMBOL    = 'XAUUSDT';
+const TICK_MS   = 10_000;
+const SIGNAL_MS = 60_000;
+const LS_KEY    = 'nexus_gold_v3';
+
+/* ── LOG ── */
+const LS=[];let logOpen=false,errCnt=0;
+const nxts=()=>{const n=new Date();return[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')+'.'+String(n.getMilliseconds()).padStart(3,'0')};
+function nxlog(lv,msg){
+  LS.push({ts:nxts(),lv,msg:String(msg)});
+  if(lv==='E'){errCnt++;const b=document.getElementById('logBadge');b.textContent=errCnt;b.classList.add('show')}
+  const body=document.getElementById('lpBody');
+  const empty=body.querySelector('.lp-empty');if(empty)empty.remove();
+  const hi=s=>s.replace(/\b(Error|failed|429|403)\b/gi,'<span class="err">$1</span>').replace(/\b(OK|connected|BUY|SELL)\b/g,'<span class="hi">$1</span>');
+  const row=document.createElement('div');row.className='lp-row';
+  row.innerHTML=`<span class="lp-ts">${LS.at(-1).ts}</span><span class="lp-lv ${lv}">${{I:'INFO',W:'WARN',E:'ERR',S:'SIG'}[lv]}</span><span class="lp-msg">${hi(String(msg))}</span>`;
+  body.appendChild(row);
+  if(logOpen)body.scrollTop=body.scrollHeight;
+  document.getElementById('lpCnt').textContent=LS.length;
+}
+const NxLog={info:m=>nxlog('I',m),warn:m=>nxlog('W',m),error:m=>nxlog('E',m),sig:m=>nxlog('S',m)};
+function toggleLog(){logOpen=!logOpen;document.getElementById('logPanel').classList.toggle('open',logOpen);if(logOpen){errCnt=0;document.getElementById('logBadge').classList.remove('show');document.getElementById('lpBody').scrollTop=9999}}
+function clearLog(){LS.length=0;document.getElementById('lpBody').innerHTML='<div class="lp-empty">ล้างแล้ว</div>';document.getElementById('lpCnt').textContent='0'}
+
+/* ── CLOCK ── */
+setInterval(()=>{const n=new Date();document.getElementById('clk').textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')},1000);
+
+/* ── STORAGE ── */
+let signals=[],sigId=0;
+function loadStorage(){
+  try{const r=localStorage.getItem(LS_KEY);if(r){const p=JSON.parse(r);signals=p.signals||[];sigId=p.id||0;NxLog.info(`Loaded ${signals.length} signals from storage`)}}
+  catch(e){NxLog.warn('Load failed: '+e.message)}
+}
+function saveStorage(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({signals,id:sigId}))}
+  catch(e){NxLog.warn('Save failed: '+e.message)}
+}
+
+/* ── PRICE ── */
+let curPrice=0,lastPx=0;
+async function fetchPrice(){
+  const r=await fetch(`${BINANCE}/api/v3/ticker/price?symbol=${SYMBOL}`);
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  return parseFloat((await r.json()).price);
+}
+function renderPrice(p){
+  if(!p)return;
+  const el=document.getElementById('priceVal'),chg=document.getElementById('priceChg');
+  el.textContent='$'+Number(p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(lastPx&&p!==lastPx){
+    const d=p-lastPx;
+    el.className='price-val '+(d>0?'up':'dn');
+    chg.textContent=(d>=0?'+':'')+d.toFixed(2);
+    chg.style.color=d>=0?'var(--green)':'var(--red)';
+    setTimeout(()=>el.className='price-val',800);
+  }
+  lastPx=p;
+}
+
+/* ── CANDLES ── */
+async function fetchCandles(){
+  const r=await fetch(`${BINANCE}/api/v3/klines?symbol=${SYMBOL}&interval=1m&limit=100`);
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  return (await r.json()).map(k=>({time:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
+}
+
+/* ── INDICATORS ── */
+function ema(data,p){
+  const k=2/(p+1),r=new Array(data.length).fill(null);
+  let s=0;for(let i=0;i<p;i++)s+=data[i];
+  r[p-1]=s/p;
+  for(let i=p;i<data.length;i++)r[i]=data[i]*k+r[i-1]*(1-k);
+  return r;
+}
+function rsi(closes,p=14){
+  const r=new Array(closes.length).fill(null);
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=closes[i]-closes[i-1];d>0?g+=d:l-=d}
+  let ag=g/p,al=l/p;
+  r[p]=al===0?100:100-(100/(1+ag/al));
+  for(let i=p+1;i<closes.length;i++){
+    const d=closes[i]-closes[i-1],gn=d>0?d:0,ln=d<0?-d:0;
+    ag=(ag*(p-1)+gn)/p;al=(al*(p-1)+ln)/p;
+    r[i]=al===0?100:100-(100/(1+ag/al));
+  }
+  return r;
+}
+function atr(candles,p=14){
+  const tr=[],r=new Array(candles.length).fill(null);
+  for(let i=1;i<candles.length;i++){
+    const{high:h,low:l}=candles[i],pc=candles[i-1].close;
+    tr.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)));
+  }
+  let s=0;for(let i=0;i<p;i++)s+=tr[i];
+  r[p]=s/p;
+  for(let i=p+1;i<tr.length+1;i++)r[i]=(r[i-1]*(p-1)+tr[i-1])/p;
+  return r;
+}
+
+/* ── SIGNAL ENGINE ── */
+function computeSignal(candles){
+  if(candles.length<50)return null;
+  const closes=candles.map(c=>c.close);
+  const e9=ema(closes,9),e21=ema(closes,21),rs=rsi(closes,14),at=atr(candles,14);
+  const n=candles.length-1;
+  const [e9n,e9p,e21n,e21p,rsn,atn]=[e9[n],e9[n-1],e21[n],e21[n-1],rs[n],at[n]];
+  if(!e9n||!e9p||!e21n||!e21p||!rsn||!atn)return null;
+
+  const crossUp=e9p<=e21p&&e9n>e21n;
+  const crossDn=e9p>=e21p&&e9n<e21n;
+  let dir=null;
+  if(crossUp&&rsn>=40&&rsn<=70)dir='BUY';
+  if(crossDn&&rsn>=30&&rsn<=60)dir='SELL';
+  if(!dir)return null;
+
+  const entry=+closes[n].toFixed(2),atrV=+atn.toFixed(2);
+  return{
+    dir,entry,atrV,
+    tp:dir==='BUY'?+(entry+1.5*atrV).toFixed(2):+(entry-1.5*atrV).toFixed(2),
+    sl:dir==='BUY'?+(entry-1.0*atrV).toFixed(2):+(entry+1.0*atrV).toFixed(2),
+    rsi:+rsn.toFixed(2),ema9:+e9n.toFixed(2),ema21:+e21n.toFixed(2),
+  };
+}
+
+/* ── TP/SL TRACKER ── */
+function checkTPSL(price){
+  let changed=false;
+  for(const s of signals){
+    if(s.status!=='ACTIVE')continue;
+    let hit=null;
+    if(s.direction==='BUY'){if(price>=s.tp)hit='TP_HIT';else if(price<=s.sl)hit='SL_HIT';}
+    else{if(price<=s.tp)hit='TP_HIT';else if(price>=s.sl)hit='SL_HIT';}
+    if(hit){
+      s.status=hit;s.closedAt=new Date().toISOString();
+      s.pnl=hit==='TP_HIT'?+Math.abs(s.tp-s.entry).toFixed(2):+(-Math.abs(s.sl-s.entry)).toFixed(2);
+      NxLog.sig(`#${s.id} ${hit} @ ${price} | PNL ${s.pnl}`);
+      changed=true;
+    }
+  }
+  if(changed)saveStorage();
+}
+
+/* ── STATS ── */
+function calcStats(){
+  const closed=signals.filter(s=>s.status==='TP_HIT'||s.status==='SL_HIT');
+  const wins=closed.filter(s=>s.status==='TP_HIT').length,losses=closed.length-wins;
+  const totalPnl=+closed.reduce((a,s)=>a+(s.pnl||0),0).toFixed(2);
+  const winRate=closed.length?+(wins/closed.length*100).toFixed(1):0;
+  const wArr=closed.filter(s=>s.status==='TP_HIT').map(s=>s.pnl||0);
+  const lArr=closed.filter(s=>s.status==='SL_HIT').map(s=>s.pnl||0);
+  const avgWin=wArr.length?+(wArr.reduce((a,b)=>a+b,0)/wArr.length).toFixed(2):0;
+  const avgLoss=lArr.length?+(lArr.reduce((a,b)=>a+b,0)/lArr.length).toFixed(2):0;
+  return{total:closed.length,wins,losses,winRate,totalPnl,avgWin,avgLoss,active:signals.filter(s=>s.status==='ACTIVE').length};
+}
+
+/* ── RENDER ── */
+function renderStats(){
+  const s=calcStats();
+  const wr=document.getElementById('st-wr');
+  wr.textContent=s.total?s.winRate+'%':'—';
+  wr.className='stat-val '+(s.winRate>=60?'green':s.winRate>0&&s.winRate<40?'red':'');
+  document.getElementById('st-wrsub').textContent=`${s.wins}W / ${s.losses}L`;
+  const pnl=document.getElementById('st-pnl');
+  pnl.textContent=s.total?(s.totalPnl>=0?'+':'')+s.totalPnl:'—';
+  pnl.className='stat-val '+(s.totalPnl>0?'green':s.totalPnl<0?'red':'');
+  document.getElementById('st-pnlsub').textContent=`+${s.avgWin} / ${s.avgLoss} pip`;
+  document.getElementById('st-tot').textContent=s.total+s.active;
+  document.getElementById('st-totsub').textContent=`${s.active} active`;
+}
+
+function renderActive(price){
+  const active=signals.filter(s=>s.status==='ACTIVE');
+  document.getElementById('activeCount').textContent=`${active.length} ACTIVE`;
+  const con=document.getElementById('activeCards');
+  if(!active.length){con.innerHTML='<div class="active-empty">ยังไม่มี signal ที่ active</div>';return;}
+  con.innerHTML=active.map(s=>{
+    const isBuy=s.direction==='BUY';
+    let pct=0;
+    if(price&&s.entry&&s.tp){const range=Math.abs(s.tp-s.entry),moved=isBuy?price-s.entry:s.entry-price;pct=Math.min(100,Math.max(0,(moved/range)*100));}
+    const ts=s.createdAt?new Date(s.createdAt).toLocaleTimeString('th-TH'):'—';
+    return`<div class="acard ${isBuy?'buy-card':'sell-card'}">
+      <div class="acard-head"><div class="dir-badge ${isBuy?'buy':'sell'}">${isBuy?'▲':'▼'} ${s.direction}</div><div class="acard-meta">#${s.id} · ${ts}</div></div>
+      <div class="acard-body">
+        <div class="price-item"><div class="pi-label">ENTRY</div><div class="pi-val entry">${s.entry}</div></div>
+        <div class="price-item"><div class="pi-label">TP</div><div class="pi-val tp">${s.tp}</div></div>
+        <div class="price-item"><div class="pi-label">SL</div><div class="pi-val sl">${s.sl}</div></div>
+      </div>
+      <div class="progress-wrap"><div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(1)}%"></div></div></div>
+      <div class="ind-row">
+        <div class="ichip gold">RSI ${s.rsi}</div>
+        <div class="ichip gold">EMA9 ${s.ema9}</div>
+        <div class="ichip">EMA21 ${s.ema21}</div>
+        <div class="ichip">ATR ${s.atr}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let curFilter='ALL';
+function setFilter(f){
+  curFilter=f;
+  document.querySelectorAll('.hf').forEach(el=>el.classList.toggle('on',el.dataset.f===f));
+  renderHistory();
+}
+
+function renderHistory(){
+  const list=document.getElementById('histList');
+  const all=[...signals].reverse();
+  const fil=all.filter(s=>curFilter==='TP'?s.status==='TP_HIT':curFilter==='SL'?s.status==='SL_HIT':curFilter==='ACT'?s.status==='ACTIVE':true);
+  if(!fil.length){list.innerHTML='<div class="hist-empty"><div class="he-icon">◈</div><div class="he-text">ยังไม่มี signal<br>รอ EMA 9/21 Cross...</div></div>';return;}
+  list.innerHTML=fil.map((s,i)=>{
+    const isBuy=s.direction==='BUY';
+    const rowCls=s.status==='TP_HIT'?'tp-row':s.status==='SL_HIT'?'sl-row':'active-row';
+    const stCls=s.status==='TP_HIT'?'tp':s.status==='SL_HIT'?'sl':'act';
+    const stLbl=s.status==='TP_HIT'?'✓ TP HIT':s.status==='SL_HIT'?'✗ SL HIT':'◉ ACTIVE';
+    const pnl=s.pnl!=null?(s.pnl>=0?'+':'')+s.pnl:'—';
+    const pnlCls=s.pnl==null?'':s.pnl>=0?'green':'red';
+    const ts=s.createdAt?new Date(s.createdAt).toLocaleString('th-TH',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'—';
+    return`<div class="hrow ${rowCls}" style="animation-delay:${i*20}ms">
+      <div class="hdir ${isBuy?'buy':'sell'}">${isBuy?'▲ BUY':'▼ SELL'}<span class="hdir-ts">${ts}</span></div>
+      <div class="hcell"><div class="hc-label">ENTRY</div><div class="hc-val gold">${s.entry}</div></div>
+      <div class="hcell"><div class="hc-label">TP / SL</div><div class="hc-val green">${s.tp}</div><div class="hc-val red" style="font-size:9px">${s.sl}</div></div>
+      <div class="hcell"><div class="hc-label">PNL</div><div class="hc-val ${pnlCls}">${pnl}</div></div>
+      <div class="hstatus ${stCls}">${stLbl}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateLastSig(){
+  const last=[...signals].reverse()[0];
+  if(!last)return;
+  const el=document.getElementById('st-last');
+  el.textContent=`${last.direction} @ ${last.entry}`;
+  el.className='stat-val '+(last.direction==='BUY'?'green':'red');
+  el.style.fontSize='11px';
+  document.getElementById('st-lastsub').textContent=last.createdAt?new Date(last.createdAt).toLocaleTimeString('th-TH'):'—';
+}
+
+function renderAll(price){renderStats();renderActive(price);renderHistory();updateLastSig();}
+
+/* ── MAIN LOOPS ── */
+let connected=false;
+
+async function priceTick(){
+  try{
+    const p=await fetchPrice();curPrice=p;
+    renderPrice(p);checkTPSL(p);renderAll(p);
+    if(!connected){connected=true;document.getElementById('connLabel').textContent='LIVE · EMA+RSI';NxLog.info('Binance connected OK');}
+  }catch(e){connected=false;document.getElementById('connLabel').textContent='OFFLINE';NxLog.error('Price: '+e.message);}
+}
+
+async function signalTick(){
+  try{
+    NxLog.info('Computing EMA/RSI...');
+    const candles=await fetchCandles();
+    const sig=computeSignal(candles);
+    if(sig){
+      const lastActive=signals.filter(s=>s.status==='ACTIVE').at(-1);
+      if(lastActive&&lastActive.direction===sig.dir){NxLog.info('Skip duplicate '+sig.dir);return;}
+      sigId++;
+      const ns={id:sigId,direction:sig.dir,entry:sig.entry,tp:sig.tp,sl:sig.sl,
+        atr:sig.atrV,rsi:sig.rsi,ema9:sig.ema9,ema21:sig.ema21,
+        status:'ACTIVE',pnl:null,createdAt:new Date().toISOString(),closedAt:null};
+      signals.push(ns);saveStorage();
+      NxLog.sig(`NEW #${ns.id} ${ns.direction} @ ${ns.entry} TP:${ns.tp} SL:${ns.sl} RSI:${ns.rsi}`);
+      renderAll(curPrice);
+    }else{NxLog.info('No cross signal this tick');}
+  }catch(e){NxLog.error('Signal: '+e.message);}
+}
+
+/* ── BOOT ── */
+loadStorage();renderAll(0);
+NxLog.info('NEXUS Gold initialized · single file');
+NxLog.info('Data: Binance XAUUSDT | Chart: OANDA:XAUUSD');
+priceTick();signalTick();
+setInterval(priceTick,TICK_MS);
+setInterval(signalTick,SIGNAL_MS);
+</script>
+</body>
+</html>
